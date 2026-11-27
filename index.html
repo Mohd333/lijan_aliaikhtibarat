@@ -207,10 +207,10 @@ function gradesEditor(){if(!S.grades.length)return `<div class="card"><h3>الص
 const g=S.grades.find(x=>x.code===selG)||S.grades[0];selG=g.code;
 return `<div class="card"><h3>الصفوف وألوانها</h3><div>${S.grades.map(x=>`<span class="chip" style="border-color:${x.c1};${x.code===g.code?`background:${x.c1};color:#fff`:`color:${x.c3}`}" onclick="selG='${x.code}';render()">${esc(x.name)}</span>`).join('')}<button class="btn2 mini" onclick="addGrade()">+ صف</button></div>
 <div class="row" style="margin-top:10px"><label class="f">اسم الصف<input value="${esc(g.name)}" onchange="gSet('name',this.value)"></label><label class="f">الرمز<input value="${g.code}" style="width:60px" disabled></label>
-أساسي<input type="color" value="${g.c1}" onchange="gSet('c1',this.value)">فاتح<input type="color" value="${g.c2}" onchange="gSet('c2',this.value)">عميق<input type="color" value="${g.c3}" onchange="gSet('c3',this.value)">
+أساسي<input type="color" value="${g.c1}" onchange="gSet('c1',this.value)">فاتح<input type="color" value="${g.c2}" onchange="gSet('c2',this.value)">غامق<input type="color" value="${g.c3}" onchange="gSet('c3',this.value)">
 <button class="btn2" onclick="genSh()">🎨 توليد الدرجات</button><button class="btnr" onclick="delGrade()">حذف الصف</button></div>
-<div class="row" style="margin-top:8px"><span style="background:${g.c1};color:#fff;padding:4px 14px;border-radius:6px">ترويسة الجدول</span><span style="background:${g.c2};padding:4px 14px;border-radius:6px;border:1px solid ${g.c3}">صف فاتح</span><span style="background:${g.c3};color:#fff;padding:4px 14px;border-radius:6px">عميق</span></div>
-<p class="hint">اختر اللون الأساسي ثم «توليد الدرجات» لتوليد الفاتح والعميق، ويمكن تعديلهما يدوياً. تُطبَّق الألوان على جميع النماذج المرتبطة بالصف.</p></div>`}
+<div class="row" style="margin-top:8px"><span style="background:${g.c1};color:#fff;padding:4px 14px;border-radius:6px">ترويسة الجدول</span><span style="background:${g.c2};padding:4px 14px;border-radius:6px;border:1px solid ${g.c3}">صف فاتح</span><span style="background:${g.c3};color:#fff;padding:4px 14px;border-radius:6px">غامق</span></div>
+<p class="hint">اختر اللون الأساسي ثم «توليد الدرجات» لتوليد الفاتح والغامق، ويمكن تعديلهما يدوياً. تُطبَّق الألوان على جميع النماذج المرتبطة بالصف.</p></div>`}
 function gSet(k,v){const g=grade(selG);g[k]=v;save();render()}
 function genSh(){const g=grade(selG);[g.c1,g.c2,g.c3]=shades(g.c1);save();render()}
 function addGrade(){const code=prompt('رمز الصف (رقمان) مثال: 07 للأول المتوسط، أو رمز خاص مثل 99');if(!code)return;const c=code.padStart(2,'0');ensureGrade(c);const n=prompt('اسم الصف',grade(c).name);if(n)grade(c).name=n;selG=c;save();render()}
