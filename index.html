@@ -188,14 +188,17 @@ ${s.dept==='أخرى'?`<label class="f">اكتب العبارة${inp('school.dep
 <button class="btnr" onclick="set('school.logo','',1)">حذف الشعار</button>
 <label class="btn2">رفع خط الوزارة (ttf/otf/woff)<input type="file" accept=".ttf,.otf,.woff,.woff2" class="hide" onchange="upFont(this)"></label>
 <button class="btnr" onclick="clearFont()">حذف الخط</button></div>
-<p class="hint">الشعار يُعرض كاملاً دون قص (احتواء تلقائي)، وتُزال الحواف البيضاء الزائدة تلقائياً عند الرفع. الخط الافتراضي: Baloo Bhaijaan 2، وإن رفعت خط الوزارة يُعتمد بدلاً منه.</p>
+<p class="hint">${S.school.logo?'✔ الشعار المستخدم: المرفوع يدوياً.':defLogo?'✔ الشعار المستخدم: ملف logo.png الموجود بجانب الصفحة (يُستبدل إن رفعت شعاراً آخر).':'⚠️ لم يُعثر على logo.png بجانب الصفحة، ارفع الشعار يدوياً.'}</p><p class="hint">الشعار يُعرض كاملاً دون قص (احتواء تلقائي)، وتُزال الحواف البيضاء الزائدة تلقائياً عند الرفع. الخط الافتراضي: Baloo Bhaijaan 2، وإن رفعت خط الوزارة يُعتمد بدلاً منه.</p>
 <h3 style="margin-top:12px">معاينة الترويسة</h3><div id="hp" style="background:#fff;border:1px solid var(--bd);padding:10px"></div></div>
 <div class="card"><h3>ترقيم الفصول</h3><div class="row"><label><input type="radio" name="sm" ${S.secMode==='num'?'checked':''} onchange="set('secMode','num',1)"> أرقام: الفصل (1) ، (2)</label><label><input type="radio" name="sm" ${S.secMode==='let'?'checked':''} onchange="set('secMode','let',1)"> حروف أبجد هوز: الفصل (أ) ، (ب)</label></div></div>
 ${gradesEditor()}`;prevHdr()}
 function prevHdr(){const e=$('#hp');if(e)e.innerHTML=`<div style="--tc:${S.school.color}">${hdr()}</div>`}
 function upLogo(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let t=c.height,l=c.width,b=0,rr=0;for(let y=0;y<c.height;y++)for(let i=0;i<c.width;i++){const k=(y*c.width+i)*4;const bg=d[k+3]<20||(d[k]>245&&d[k+1]>245&&d[k+2]>245);if(!bg){if(y<t)t=y;if(y>b)b=y;if(i<l)l=i;if(i>rr)rr=i}}if(b<=t){t=0;l=0;b=c.height-1;rr=c.width-1}const w=rr-l+1,h=b-t+1,sc=Math.min(1,400/h);const o=document.createElement('canvas');o.width=w*sc;o.height=h*sc;o.getContext('2d').drawImage(c,l,t,w,h,0,0,o.width,o.height);set('school.logo',o.toDataURL('image/png'),1)};im.src=r.result};r.readAsDataURL(f)}
 
-function hdr(){const s=S.school;return `<div class="hdr"><div class="hlogo" style="height:${s.logoH}mm;min-width:${s.logoH}mm">${s.logo?`<img src="${s.logo}" style="height:${s.logoH}mm;max-width:${s.logoH*2}mm">`:'<div class="ph">وزارة<br>التعليم</div>'}</div><div class="vl"></div><div class="hsc"><b class="fit" data-max="${s.nameSize}">${esc(s.name||'اسم المدرسة')}</b><span>الإدارة العامة للتعليم بـ${esc(s.admin||'...')}</span></div><div class="vl"></div><div class="hdp">${esc(dept())}</div></div>`}
+// الشعار الافتراضي: ملف logo.png بجانب الصفحة (مثل GitHub Pages) يُستخدم تلقائياً إن لم يُرفع شعار
+let defLogo='';(function(){const im=new Image();im.onload=()=>{defLogo=im.src;render()};im.onerror=()=>{};im.src='logo.png'})();
+const logoSrc=()=>S.school.logo||defLogo;
+function hdr(){const s=S.school,lg=logoSrc();return `<div class="hdr"><div class="hlogo" style="height:${s.logoH}mm;min-width:${s.logoH}mm">${lg?`<img src="${lg}" style="height:${s.logoH}mm;max-width:${s.logoH*2}mm">`:'<div class="ph">وزارة<br>التعليم</div>'}</div><div class="vl"></div><div class="hsc"><b class="fit" data-max="${s.nameSize}">${esc(s.name||'اسم المدرسة')}</b><span>الإدارة العامة للتعليم بـ${esc(s.admin||'...')}</span></div><div class="vl"></div><div class="hdp">${esc(dept())}</div></div>`}
 function ftr(){return `<div class="ftr"><span>${esc(dept())}</span><span>|</span><span>${esc(S.school.name)}</span><span>|</span><span>${esc(S.school.year)}هـ</span></div>`}
 
 /* ============ الصفوف والألوان ============ */
@@ -456,7 +459,7 @@ S.comms.forEach(c=>{if(!cLoc(c))A.push(['w',`${esc(cName(c))}: بدون مقر`]
 const names={};S.comms.forEach(c=>{const n=cName(c);names[n]=(names[n]||0)+1});Object.entries(names).filter(([k,v])=>v>1).forEach(([k])=>A.push(['w',`اسم لجنة مكرر: ${esc(k)}`]));
 const long=S.students.filter(s=>s.name.split(/\s+/).length>5);if(long.length)A.push(['w',`${long.length} أسماء طويلة (أكثر من 5 كلمات) — يمكن اختصارها من تبويب الطلاب`]);
 if(!S.exams.length)A.push(['w','لم تُدخل مواد الاختبار بعد']);S.exams.forEach((e,i)=>{if(!e.subject)A.push(['w',`الاختبار رقم ${i+1}: بدون اسم مادة`]);if(!e.hdate)A.push(['w',`الاختبار رقم ${i+1}: بدون تاريخ`])});
-if(!S.school.name)A.push(['w','اسم المدرسة غير مدخل']);if(!S.school.logo)A.push(['w','لم يُرفع شعار الوزارة']);
+if(!S.school.name)A.push(['w','اسم المدرسة غير مدخل']);if(!logoSrc())A.push(['w','لم يُرفع شعار الوزارة ولم يُعثر على logo.png']);
 $('#main').innerHTML=`<div class="card"><h3>فحص ما قبل الطباعة</h3><p>الطلاب: <b>${S.students.length}</b> — اللجان: <b>${S.comms.length}</b> — الاختبارات: <b>${S.exams.length}</b></p>${A.length?A.map(([t,m])=>`<div class="alert al-${t}">${t==='e'?'⛔':'⚠️'} ${m}</div>`).join(''):'<div class="alert al-ok">✔ لا توجد ملاحظات، كل شيء جاهز للطباعة</div>'}</div>`}
 
 /* ============ الحفظ والقوالب ============ */
