@@ -497,10 +497,8 @@ function resetAll(){if(!confirm('مسح جميع البيانات؟ يُنصح �
 render();
 
 /* ============ رابط أداة توزيع الملاحظين ============ */
-// ⬇️⬇️ الصق رابط أداة «توزيع الملاحظين» بين علامتي التنصيص في السطر التالي ⬇️⬇️
-// مثال: const OBSERVERS_URL='https://username.github.io/observers/';
-// إذا بقي فارغاً يظهر للمستخدم: «قريباً»
-var OBSERVERS_URL='';
+// رابط أداة «توزيع الملاحظين» (إذا تُرك فارغاً يظهر للمستخدم: «قريباً»)
+var OBSERVERS_URL='https://mohd333.github.io/observers/';
 function openObservers(){const u=String(OBSERVERS_URL||'').trim();if(!u)return alert('👥 توزيع الملاحظين على اللجان\n\nهذه الخدمة قيد الإعداد، وسيتم تفعيلها قريباً بإذن الله.');window.open(u,'_blank','noopener')}
 
 /* ============ فحص التحديثات (version.json) ============ */
