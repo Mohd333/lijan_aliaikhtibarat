@@ -163,7 +163,7 @@ S.comms.forEach(c=>{let k=st;ordIds(c).forEach(id=>{const s=stu(id);if(!s)return
 /* ============ التبويبات ============ */
 const TABS=[['school','🏫 المدرسة والهوية'],['students','👥 الطلاب'],['comms','🗂️ اللجان'],['exams','📅 جدول الاختبارات'],['forms','🖨️ النماذج والطباعة'],['labels','🏷️ الملصقات'],['check','✅ الفحص']];
 function go(t){S.tab=t;save();render()}
-function render(){$('#tabs').innerHTML=TABS.map(([k,v])=>`<button class="tab ${S.tab===k?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
+function render(){$('#tabs').innerHTML=TABS.map(([k,v])=>`<button class="tab ${S.tab===k?'on':''}" onclick="go('${k}')">${v}</button>`).join('')+`<button class="tab" style="background:linear-gradient(135deg,#E27A2E,#C0392B);color:#fff;margin-right:6px;box-shadow:0 2px 6px #c0392b55" onclick="openObservers()" title="أداة توزيع الملاحظين على اللجان">👥 توزيع الملاحظين${String(OBSERVERS_URL||'').trim()?' ↗':''}</button>`;
 $('#topSchool').textContent=S.school.name;document.documentElement.style.setProperty('--p',S.school.color||'#1f6f5c');
 $('#out').classList.toggle('hide',!['forms','labels'].includes(S.tab));
 ({school:vSchool,students:vStudents,comms:vComms,exams:vExams,forms:vForms,labels:vLabels,check:vCheck})[S.tab]();}
@@ -496,9 +496,16 @@ else return alert('ملف غير معروف');save();render()}catch(e){alert('ت
 function resetAll(){if(!confirm('مسح جميع البيانات؟ يُنصح بحفظ المشروع أولاً.'))return;S=def();save();render()}
 render();
 
+/* ============ رابط أداة توزيع الملاحظين ============ */
+// ⬇️⬇️ الصق رابط أداة «توزيع الملاحظين» بين علامتي التنصيص في السطر التالي ⬇️⬇️
+// مثال: const OBSERVERS_URL='https://username.github.io/observers/';
+// إذا بقي فارغاً يظهر للمستخدم: «قريباً»
+var OBSERVERS_URL='';
+function openObservers(){const u=String(OBSERVERS_URL||'').trim();if(!u)return alert('👥 توزيع الملاحظين على اللجان\n\nهذه الخدمة قيد الإعداد، وسيتم تفعيلها قريباً بإذن الله.');window.open(u,'_blank','noopener')}
+
 /* ============ فحص التحديثات (version.json) ============ */
 // عند كل تحديث: ارفع هذا الرقم ورقم version في ملف version.json بنفس القيمة
-const APP_VERSION='1.0.4';
+const APP_VERSION='1.0.5';
 function vCmp(a,b){const x=String(a).split('.').map(n=>+n||0),y=String(b).split('.').map(n=>+n||0);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 function showUpd(d){if(document.getElementById('upd'))return;const force=d.forceUpdate===true;const feats=Array.isArray(d.features)?d.features.filter(Boolean):[];
 const box=`<div style="background:#fff;border-radius:12px;padding:16px 18px;max-width:520px;width:100%;box-shadow:0 6px 30px #0005;border-top:5px solid var(--p);font-family:var(--f)"><div style="font-weight:800;font-size:18px;color:var(--p)">🔔 يتوفر تحديث جديد — الإصدار ${esc(d.version)}</div><div class="hint" style="margin:2px 0 8px">إصدارك الحالي: ${APP_VERSION}${d.releaseDate?' — تاريخ التحديث: '+esc(d.releaseDate):''}</div>${d.message?`<div style="font-weight:600;margin-bottom:6px">${esc(d.message)}</div>`:''}${feats.length?`<ul style="margin:4px 0 10px;padding-right:20px;line-height:1.8">${feats.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="hint" style="margin-bottom:10px">بياناتك محفوظة في المتصفح ولن تتأثر بالتحديث، ويُنصح بحفظ المشروع احتياطاً.</div><div class="row"><button class="btn" onclick="doUpd('${esc(d.version)}')">⬇️ تحديث الآن</button>${force?'<span class="hint" style="color:#a12b20">هذا تحديث ضروري</span>':`<button class="btn2" onclick="sessionStorage.setItem('updLater','${esc(d.version)}');document.getElementById('upd').remove()">لاحقاً</button>`}</div></div>`;
