@@ -91,6 +91,7 @@ table.pt tr.rowc td{background:var(--rc)!important}
 @media print{
  body{background:#fff}
  .ui{display:none!important}
+ #out>p{display:none}
  #out{padding:0;background:#fff;overflow:visible}
  .page,.lpage{margin:0;box-shadow:none;break-after:page;page-break-after:always}
  .lb.box{outline:none}
@@ -130,7 +131,8 @@ build:{mode:'section',size:20,actual:true,naming:'num',locDefault:true},
 form:{type:'lists',comm:'all',exam:'all',paper:'A4',orient:'portrait',title:'',tsize:24,rows:25,extra:'ملاحظات',showExtra:true,showGrade:true,colors:true,note:''},
 lbl:{kind:'desk',tpl:'GS-1008',cur:null,comm:'all',exam:'all',cut:false,note:'يُرجى كتابة كلمة (غائب) أمام اسم الطالب الغائب في كشف المناداة.'},tpls:[],tab:'school'}}
 let S;try{S=JSON.parse(localStorage.getItem('examApp2'))}catch(e){}
-S=Object.assign(def(),S||{});if(!TERMS.includes(S.school.term))S.school.term=TERMS[0];
+function mergeS(d){const b=def(),o=Object.assign({},b,d||{});['school','build','seat','form','lbl'].forEach(k=>{o[k]=Object.assign({},b[k],(d||{})[k]||{})});return o}
+S=mergeS(S);if(!TERMS.includes(S.school.term))S.school.term=TERMS[0];
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('examApp2',JSON.stringify(S))}catch(e){alert('تعذر الحفظ التلقائي (حجم البيانات كبير، ربما بسبب الشعار).')}},300)}
 
 // خط الوزارة المرفوع
@@ -219,7 +221,7 @@ function addGrade(){const code=prompt('رمز الصف (رقمان) مثال: 07
 function delGrade(){if(S.students.some(s=>s.gcode===selG))return alert('لا يمكن حذف صف مرتبط بطلاب');S.grades=S.grades.filter(g=>g.code!==selG);selG=null;save();render()}
 
 /* ============ الطلاب والاستيراد ============ */
-let fltr='';
+let fltr='',showAllStu=false;
 let onlyLong=false;const wc=n=>String(n||'').trim().split(/\s+/).filter(Boolean).length;const isLong=s=>wc(s.name)>(S.longW||5);
 function vStudents(){const nLong=S.students.filter(isLong).length;const list=S.students.filter(s=>(!fltr||s.name.includes(fltr)||String(s.sid).includes(fltr))&&(!onlyLong||isLong(s)));
 $('#main').innerHTML=`<div class="card"><h3>استيراد الطلاب من نظام نور (Excel)</h3><div class="row">
@@ -230,8 +232,9 @@ $('#main').innerHTML=`<div class="card"><h3>استيراد الطلاب من ن�
 <div class="card"><h3>قائمة الطلاب (${S.students.length})</h3><div class="row"><input placeholder="بحث بالاسم أو الرقم" value="${esc(fltr)}" oninput="fltr=this.value;clearTimeout(window._ft);window._ft=setTimeout(()=>{vStudents();$('#main input[placeholder]').focus()},350)">
 <button class="btn2" onclick="shortAll('tri')">✂️ الكل ثلاثي (الأول + الأب + الأخير)</button><button class="btn2" onclick="shortAll('ben')">✂️ حذف «بن» من الكل</button><button class="btn2" onclick="restoreNames()">↩️ استعادة الأسماء الأصلية</button><label class="row" style="gap:4px;background:#fff3cd;padding:3px 8px;border-radius:7px"><input type="checkbox" ${onlyLong?'checked':''} onchange="onlyLong=this.checked;vStudents()"> ⚠️ عرض الأسماء الطويلة فقط (${nLong})</label><label class="row" style="gap:4px;font-size:12px">الطويل: أكثر من<input type="number" min="2" max="12" value="${S.longW||5}" style="width:55px" onchange="S.longW=Math.max(2,+this.value||5);save();vStudents()">كلمات</label><button class="btn2" onclick="addStu()">+ إضافة ${W('طالب','طالبة')}</button></div>
 <p class="hint">يمكنك تعديل أي اسم مباشرة، والاسم الأصلي محفوظ للاستعادة. الأسماء الطويلة مظللة بالأصفر وبجانبها ⚠️.</p><p class="hint"> الأسماء تُحجَّم تلقائياً في النماذج لتناسب خاناتها.</p>
+${list.length>800&&!showAllStu?`<div class="alert al-w">يُعرض أول 800 من ${list.length} ${W('طالب','طالبة')} — <button class="btn2 mini" onclick="showAllStu=true;vStudents()">عرض الكل</button> (أو استخدم البحث)</div>`:''}
 <div style="max-height:560px;overflow:auto"><table class="t"><tr><th>م</th><th>الاسم (قابل للتعديل)</th><th>عدد الكلمات</th><th>رقم ${W('الطالب','الطالبة')}</th><th>الصف</th><th>الفصل</th><th></th></tr>
-${list.slice(0,800).map((s,i)=>`<tr style="${isLong(s)?'background:#fff3cd':''}"><td>${i+1}</td><td><input value="${esc(s.name)}" style="${isLong(s)?'border-color:#e0a800;background:#fffaf0':''}" onchange="stu('${s.id}').name=this.value;save();if(onlyLong)vStudents()"></td><td>${isLong(s)?'⚠️ ':''}${wc(s.name)}</td><td>${esc(s.sid)}</td><td><select onchange="stu('${s.id}').gcode=this.value;save()">${S.grades.map(g=>`<option value="${g.code}" ${g.code===s.gcode?'selected':''}>${esc(g.name)}</option>`).join('')}</select></td><td><input style="width:50px" value="${esc(s.sec)}" onchange="stu('${s.id}').sec=this.value;save()"> <small>(${secL(s.sec)})</small></td><td><button class="btn2 mini" title="ثلاثي" onclick="stu('${s.id}').name=triName(stu('${s.id}').name);save();vStudents()">ثلاثي</button> <button class="btn2 mini" title="حذف بن" onclick="stu('${s.id}').name=noBen(stu('${s.id}').name);save();vStudents()">-بن</button> <button class="btnr mini" onclick="delStu('${s.id}')">✕</button></td></tr>`).join('')}</table></div></div>`}
+${list.slice(0,showAllStu?list.length:800).map((s,i)=>`<tr style="${isLong(s)?'background:#fff3cd':''}"><td>${i+1}</td><td><input value="${esc(s.name)}" style="${isLong(s)?'border-color:#e0a800;background:#fffaf0':''}" onchange="stu('${s.id}').name=this.value;save();if(onlyLong)vStudents()"></td><td>${isLong(s)?'⚠️ ':''}${wc(s.name)}</td><td>${esc(s.sid)}</td><td><select onchange="stu('${s.id}').gcode=this.value;save()">${S.grades.map(g=>`<option value="${g.code}" ${g.code===s.gcode?'selected':''}>${esc(g.name)}</option>`).join('')}</select></td><td><input style="width:50px" value="${esc(s.sec)}" onchange="stu('${s.id}').sec=this.value;save()"> <small>(${secL(s.sec)})</small></td><td><button class="btn2 mini" title="ثلاثي" onclick="stu('${s.id}').name=triName(stu('${s.id}').name);save();vStudents()">ثلاثي</button> <button class="btn2 mini" title="حذف بن" onclick="stu('${s.id}').name=noBen(stu('${s.id}').name);save();vStudents()">-بن</button> <button class="btnr mini" onclick="delStu('${s.id}')">✕</button></td></tr>`).join('')}</table></div></div>`}
 function shortAll(k){S.students.forEach(s=>s.name=k==='tri'?triName(s.name):noBen(s.name));save();vStudents()}
 function restoreNames(){S.students.forEach(s=>{if(s.orig)s.name=s.orig});save();vStudents()}
 function delStu(id){if(!confirm('حذف نهائي؟'))return;S.students=S.students.filter(s=>s.id!==id);S.comms.forEach(c=>c.ids=c.ids.filter(x=>x!==id));save();vStudents()}
@@ -252,7 +255,6 @@ save();alert(`تم استيراد ${out.length} ${W('طالب','طالبة')}\n`
 
 /* ============ اللجان ============ */
 const gShort=c=>grade(c).name.split(' ')[0];
-function cName(c){if(c.name)return c.name;const i=S.comms.indexOf(c)+1;if(S.build.naming==='grade'&&c.gcode){return `لجنة ${grade(c.gcode).name}${c.sec?` ( ${secL(c.sec)} )`:(c.part?` - ${c.part}`:'')}`}return `اللجنة رقم ( ${i} )`}
 function cLoc(c){if(c.loc)return c.loc;if(S.build.locDefault&&c.sec&&c.gcode)return `فصل ${grade(c.gcode).name} ( ${secL(c.sec)} )`;return ''}
 function cSec(c){if(c.sec)return secL(c.sec);if(isMix(c))return 'فصول مختلفة';const ss=[...new Set(c.ids.map(id=>stu(id)?.sec).filter(Boolean))];return ss.map(secL).join('، ')}
 function cGrade(c){if(c.gcode)return grade(c.gcode).name;const gs=[...new Set(c.ids.map(id=>stu(id)?.gcode).filter(Boolean))];if(gs.length>1)return 'صفوف مختلفة';return gs.map(g=>grade(g).name).join('، ')}
@@ -489,8 +491,8 @@ function saveTemplate(){const T={school:S.school,secMode:S.secMode,grades:S.grad
 meta:S.comms.filter(c=>!c.special).map(c=>({name:c.name,loc:c.loc,color:c.color})),special:S.comms.filter(c=>c.special).map(c=>({name:cName(c),loc:c.loc,color:c.color,desc:c.desc||''}))};
 dl({kind:'exam-template',v:2,T},`قالب-مدرسة-${S.school.name||''}.json`);alert('تم حفظ قالب المدرسة: الهوية والألوان وطريقة تشكيل اللجان وأسمائها ومقارها وإعدادات الطباعة والملصقات، دون الأسماء والمواد والتواريخ.')}
 function openFile(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);
-if(d.kind==='exam-project'){if(!confirm('فتح المشروع سيستبدل البيانات الحالية، متابعة؟'))return;S=Object.assign(def(),d.S)}
-else if(d.kind==='exam-template'){const T=d.T;Object.assign(S,{school:T.school,secMode:T.secMode,grades:T.grades,build:T.build,seat:T.seat,form:T.form,lbl:T.lbl,tpls:T.tpls||[]});S.tplMeta=T.meta;S.tplSpecial=T.special;
+if(d.kind==='exam-project'){if(!confirm('فتح المشروع سيستبدل البيانات الحالية، متابعة؟'))return;S=mergeS(d.S)}
+else if(d.kind==='exam-template'){const T=d.T;{const b=def();Object.assign(S,{school:Object.assign({},b.school,T.school),secMode:T.secMode||b.secMode,grades:T.grades||[],build:Object.assign({},b.build,T.build),seat:Object.assign({},b.seat,T.seat),form:Object.assign({},b.form,T.form),lbl:Object.assign({},b.lbl,T.lbl),tpls:T.tpls||[]})}S.tplMeta=T.meta;S.tplSpecial=T.special;
 if(S.students.length&&confirm('تم تحميل القالب. هل تريد تشكيل اللجان الآن للطلاب الحاليين حسب القالب؟')){S.comms=[];S.tab='comms';save();build();render();return}alert('تم تحميل قالب المدرسة. الخطوة التالية: استيراد الطلاب ثم «تشكيل اللجان» وستُطبّق أسماء اللجان ومقارها تلقائياً.')}
 else return alert('ملف غير معروف');save();render()}catch(e){alert('تعذرت قراءة الملف')}};r.readAsText(f);inp.value=''}
 function resetAll(){if(!confirm('مسح جميع البيانات؟ يُنصح بحفظ المشروع أولاً.'))return;S=def();save();render()}
@@ -499,11 +501,12 @@ render();
 /* ============ رابط أداة توزيع الملاحظين ============ */
 // رابط أداة «توزيع الملاحظين» (إذا تُرك فارغاً يظهر للمستخدم: «قريباً»)
 var OBSERVERS_URL='https://mohd333.github.io/observers/';
-function openObservers(){const u=String(OBSERVERS_URL||'').trim();if(!u)return alert('👥 توزيع الملاحظين على اللجان\n\nهذه الخدمة قيد الإعداد، وسيتم تفعيلها قريباً بإذن الله.');window.open(u,'_blank','noopener')}
+function flushSave(){clearTimeout(saveT);try{localStorage.setItem('examApp2',JSON.stringify(S))}catch(e){}}
+function openObservers(){const u=String(OBSERVERS_URL||'').trim();flushSave();if(!u)return alert('👥 توزيع الملاحظين على اللجان\n\nهذه الخدمة قيد الإعداد، وسيتم تفعيلها قريباً بإذن الله.');window.open(u,'_blank','noopener')}
 
 /* ============ فحص التحديثات (version.json) ============ */
 // عند كل تحديث: ارفع هذا الرقم ورقم version في ملف version.json بنفس القيمة
-const APP_VERSION='1.0.5';
+const APP_VERSION='1.0.6';
 function vCmp(a,b){const x=String(a).split('.').map(n=>+n||0),y=String(b).split('.').map(n=>+n||0);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 function showUpd(d){if(document.getElementById('upd'))return;const force=d.forceUpdate===true;const feats=Array.isArray(d.features)?d.features.filter(Boolean):[];
 const box=`<div style="background:#fff;border-radius:12px;padding:16px 18px;max-width:520px;width:100%;box-shadow:0 6px 30px #0005;border-top:5px solid var(--p);font-family:var(--f)"><div style="font-weight:800;font-size:18px;color:var(--p)">🔔 يتوفر تحديث جديد — الإصدار ${esc(d.version)}</div><div class="hint" style="margin:2px 0 8px">إصدارك الحالي: ${APP_VERSION}${d.releaseDate?' — تاريخ التحديث: '+esc(d.releaseDate):''}</div>${d.message?`<div style="font-weight:600;margin-bottom:6px">${esc(d.message)}</div>`:''}${feats.length?`<ul style="margin:4px 0 10px;padding-right:20px;line-height:1.8">${feats.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="hint" style="margin-bottom:10px">بياناتك محفوظة في المتصفح ولن تتأثر بالتحديث، ويُنصح بحفظ المشروع احتياطاً.</div><div class="row"><button class="btn" onclick="doUpd('${esc(d.version)}')">⬇️ تحديث الآن</button>${force?'<span class="hint" style="color:#a12b20">هذا تحديث ضروري</span>':`<button class="btn2" onclick="sessionStorage.setItem('updLater','${esc(d.version)}');document.getElementById('upd').remove()">لاحقاً</button>`}</div></div>`;
